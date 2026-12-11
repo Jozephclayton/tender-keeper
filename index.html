@@ -223,6 +223,20 @@
   }
   .svc-cta { text-align: center; border-top: 1px solid var(--faint); }
   .svc-cta .whisper { margin: 0 auto 2.25rem; }
+  .consult { margin-top: clamp(4.5rem, 10vw, 7rem); padding-top: clamp(4.5rem, 10vw, 7rem); border-top: 1px solid var(--faint); }
+  .consult .whisper { margin-bottom: 1.25rem; }
+  .consult-lede { margin: 0 auto 2.25rem; max-width: 40ch; color: var(--dim); }
+  button.btn { font: inherit; font-size: 1rem; font-weight: 400; background: transparent; cursor: pointer; margin: 0; }
+  .consult-page { border-top: 0; }
+  .opt { color: #5e5e5e; }
+  .choice { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .75rem; }
+  .choice legend { padding: 0; margin-bottom: .6rem; font-size: .88rem; color: var(--dim); letter-spacing: .02em; }
+  .choice label { display: block; cursor: pointer; flex: 1 1 220px; }
+  .choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .choice span { display: block; height: 100%; box-sizing: border-box; padding: .85rem 1.25rem; border: 1px solid var(--faint); color: var(--dim); transition: border-color .3s, color .3s; }
+  .choice input:checked + span { border-color: var(--candle); color: var(--night); background: var(--candle); }
+  .choice small { display: block; margin-top: .2rem; font-size: .85rem; line-height: 1.4; opacity: .75; }
+  .choice input:focus-visible + span { outline: 1px solid var(--brass); outline-offset: 4px; }
   .btn {
     display: inline-block; text-decoration: none; letter-spacing: .04em;
     color: var(--candle); border: 1px solid var(--brass); padding: .95rem 2.4rem;
@@ -396,6 +410,58 @@
     <div class="wrap">
       <p class="whisper">Have a night in mind?</p>
       <a class="btn" href="#request">Request an evening</a>
+
+      <div class="consult">
+        <p class="whisper">Tending it yourself?</p>
+        <p class="consult-lede">A private consultation. Thirty or sixty minutes to talk through your night, the menu and the bar.</p>
+        <a class="btn" href="#consultation">Request a consultation</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="consult-view" hidden>
+  <div class="wrap topbar">
+    <a class="mark" href="#">Tender Keeper</a>
+    <a class="quiet" href="#services">Back to how we work</a>
+  </div>
+  <section class="svc-head">
+    <div class="wrap">
+      <h1>Private consultation.</h1>
+      <p class="svc-lede">Tending it yourself? Thirty or sixty minutes with us, by phone or video, to talk through your night, the menu and the bar.</p>
+    </div>
+  </section>
+  <section class="request consult-page">
+    <div class="wrap req-grid">
+      <div>
+        <h2>Request a consultation.</h2>
+        <p class="intro">Tell us a little about the night and we'll be in touch to find a time.</p>
+        <p class="direct">Or write to <a href="mailto:hello@tenderkeeper.nyc">hello@tenderkeeper.nyc</a></p>
+      </div>
+
+      <form id="consult-form" novalidate>
+        <div class="row">
+          <label>Your name
+            <input name="name" autocomplete="name" required>
+          </label>
+          <label>Email
+            <input name="email" type="email" autocomplete="email" required>
+          </label>
+        </div>
+        <fieldset class="choice">
+          <legend>Length</legend>
+          <label><input type="radio" name="length" value="30 minutes" checked><span>30 minutes<small>A quick consult</small></span></label>
+          <label><input type="radio" name="length" value="60 minutes"><span>60 minutes<small>The full plan, menu and shopping list included</small></span></label>
+        </fieldset>
+        <label><span>Date of the event <span class="opt">(if there is one)</span></span>
+          <input name="date" type="date">
+        </label>
+        <label>Tell us about the night
+          <textarea name="message" placeholder="The occasion, the crowd, who sent you..."></textarea>
+        </label>
+        <button type="submit">Send request</button>
+        <p class="status" id="consult-status" role="status" aria-live="polite"></p>
+      </form>
     </div>
   </section>
 </div>
@@ -445,7 +511,8 @@
     var home = document.getElementById("home-view");
     var views = {
       "#services": [document.getElementById("services-view"), "How we work | Tender Keeper"],
-      "#clients": [document.getElementById("clients-view"), "Who we work with | Tender Keeper"]
+      "#clients": [document.getElementById("clients-view"), "Who we work with | Tender Keeper"],
+      "#consultation": [document.getElementById("consult-view"), "Private consultation | Tender Keeper"]
     };
     function route() {
       var h = location.hash;
@@ -516,6 +583,32 @@
       var url = "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Request from " + name) + "&body=" + encodeURIComponent(body);
       window.location.href = url;
       status.textContent = "Your email should open with the request ready to send. Otherwise, write to " + EMAIL + ".";
+    });
+
+    // Consultation: reveal the form, then open the visitor's email with its own subject
+    var cform = document.getElementById("consult-form");
+    var cstatus = document.getElementById("consult-status");
+    cform.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var d = new FormData(cform);
+      var name = (d.get("name") || "").trim();
+      var email = (d.get("email") || "").trim();
+      cstatus.classList.remove("error");
+      if (!name || !/^\S+@\S+\.\S+$/.test(email)) {
+        cstatus.textContent = "Leave your name and a valid email so we can reply.";
+        cstatus.classList.add("error");
+        return;
+      }
+      var body = [
+        "Name: " + name,
+        "Email: " + email,
+        "Consultation: " + d.get("length"),
+        "Event date: " + (d.get("date") || "Not set"),
+        "",
+        (d.get("message") || "").trim()
+      ].join("\n");
+      window.location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Consultation request from " + name) + "&body=" + encodeURIComponent(body);
+      cstatus.textContent = "Your email should open with the request ready to send. Otherwise, write to " + EMAIL + ".";
     });
   })();
 </script>
