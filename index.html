@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google tag (gtag.js). Page views are sent from route() below, one per section. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LZFFJ7HHCG"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LZFFJ7HHCG', { send_page_view: false });
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tender Keeper</title>
@@ -514,12 +522,24 @@
       "#clients": [document.getElementById("clients-view"), "Who we work with | Tender Keeper"],
       "#consultation": [document.getElementById("consult-view"), "Private consultation | Tender Keeper"]
     };
+    // Each section counts as its own page in Analytics (/services, /clients, /consultation).
+    // Scrolling within the home page (#request) does not count as a new page.
+    var lastView = null;
+    function trackView(name) {
+      if (name === lastView) return;
+      lastView = name;
+      gtag("event", "page_view", {
+        page_title: document.title,
+        page_location: location.origin + "/" + name
+      });
+    }
     function route() {
       var h = location.hash;
       var page = views[h];
       Object.keys(views).forEach(function (k) { views[k][0].hidden = k !== h; });
       home.hidden = !!page;
       document.title = page ? page[1] : "Tender Keeper";
+      trackView(page ? h.slice(1) : "");
       if (page || !h || h === "#") { window.scrollTo(0, 0); return; }
       var el = document.querySelector(h);
       if (el) el.scrollIntoView();
@@ -611,6 +631,18 @@
       cstatus.textContent = "Your email should open with the request ready to send. Otherwise, write to " + EMAIL + ".";
     });
   })();
+</script>
+<script>
+  // Count a lead when either form is sent with a valid name and email. No personal details are sent.
+  document.addEventListener("submit", function (e) {
+    var form = e.target;
+    if (!form || (form.id !== "inquiry" && form.id !== "consult-form")) return;
+    var d = new FormData(form);
+    var name = (d.get("name") || "").trim();
+    var email = (d.get("email") || "").trim();
+    if (!name || !/^\S+@\S+\.\S+$/.test(email)) return;
+    gtag("event", "generate_lead", { form_id: form.id, transport_type: "beacon" });
+  }, true);
 </script>
 </body>
 </html>
